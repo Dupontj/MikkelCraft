@@ -1,9 +1,9 @@
 // Game constants
 const BLOCK_SIZE = 1;
-const WORLD_WIDTH = 80;
-const WORLD_DEPTH = 80;
-const WORLD_HEIGHT = 30;
-const RENDER_DISTANCE = 60;
+const WORLD_WIDTH = 8000;
+const WORLD_DEPTH = 8000;
+const WORLD_HEIGHT = 100;
+const RENDER_DISTANCE = 200;
 
 // Game state
 const gameState = {
@@ -17,6 +17,10 @@ const gameState = {
         coins: 0
     },
     workers: [], // Array of workers
+    animals: [], // Array of animals
+    health: 10, // Player health (10 lives)
+    maxHealth: 10,
+    lastDamageTime: 0, // Cooldown for taking damage
     controls: {
         moveForward: false,
         moveBackward: false,
@@ -39,6 +43,14 @@ const WORKER_SEARCH_RADIUS = 20; // Search radius for trees
 const WORKER_MOVE_SPEED = 0.05; // Movement speed (blocks per frame)
 const WORKER_PLANT_RANGE = 100; // Range for permanent workers to plant trees
 const WORKER_IDLE_TIMEOUT = 60000; // 1 minute idle before temp worker disappears
+
+// Animal constants
+const ANIMAL_MOVE_SPEED = 0.03; // Movement speed (blocks per frame)
+const ANIMAL_WANDER_RANGE = 15; // How far animals wander from spawn
+const ANIMAL_ATTACK_RANGE = 1.5; // Distance to attack player
+const ANIMAL_ATTACK_COOLDOWN = 2000; // 2 seconds between attacks
+const ANIMAL_PLAYER_DETECT_RANGE = 8; // How far animals can detect player
+const DAMAGE_COOLDOWN = 1000; // Player damage cooldown (1 second)
 
 // Block definitions
 const BLOCKS = {
@@ -618,6 +630,79 @@ function showWorkerDialog(workerId) {
     document.exitPointerLock();
 }
 
+// Build a standard city
+function buildCity(centerX, centerZ, surfaceY) {
+    console.log('Building city...');
+
+    const citySize = 50; // City grid size
+    const streetWidth = 3;
+    const blockSize = 15;
+
+    // Empire State Building in the center
+    console.log('Building Empire State Building...');
+    createHouse10(centerX - 3, surfaceY + 1, centerZ - 3);
+
+    // Build city blocks around the center
+    const buildingTypes = [
+        { func: createHouse1, size: 5 },  // Basic house
+        { func: createHouse2, size: 3 },  // Small cottage
+        { func: createHouse3, size: 7 },  // Large villa
+        { func: createHouse4, size: 3 },  // Tower house
+        { func: createHouse5, size: 4 },  // Modern cube
+        { func: createHouse6, size: 4 },  // Windmill
+        { func: createHouse7, size: 4 },  // Log cabin
+        { func: createHouse8, size: 5 },  // Castle tower
+        { func: createHouse9, size: 3 }   // Beach hut
+    ];
+
+    // Build in a grid pattern
+    for (let gridX = -3; gridX <= 3; gridX++) {
+        for (let gridZ = -3; gridZ <= 3; gridZ++) {
+            // Skip center where Empire State Building is
+            if (gridX === 0 && gridZ === 0) continue;
+
+            const buildingX = centerX + (gridX * blockSize);
+            const buildingZ = centerZ + (gridZ * blockSize);
+
+            // Pick a random building type
+            const building = buildingTypes[Math.floor(Math.random() * buildingTypes.length)];
+            building.func(buildingX, surfaceY + 1, buildingZ);
+        }
+    }
+
+    // Add some decorative elements
+    // Torches along streets
+    for (let i = -3; i <= 3; i++) {
+        const streetX = centerX + (i * blockSize);
+        for (let j = -3; j <= 3; j++) {
+            const streetZ = centerZ + (j * blockSize);
+
+            // Place torches at intersections
+            if (i % 2 === 0 && j % 2 === 0) {
+                createTorch(streetX, surfaceY + 1, streetZ);
+            }
+        }
+    }
+
+    // Add some chests scattered around
+    for (let i = 0; i < 10; i++) {
+        const chestX = centerX + Math.floor(Math.random() * citySize) - citySize / 2;
+        const chestZ = centerZ + Math.floor(Math.random() * citySize) - citySize / 2;
+        createChest(chestX, surfaceY + 1, chestZ);
+    }
+
+    // Add trees in park areas
+    const parkOffsetX = centerX + 60;
+    const parkOffsetZ = centerZ + 60;
+    for (let i = 0; i < 15; i++) {
+        const treeX = parkOffsetX + Math.floor(Math.random() * 30);
+        const treeZ = parkOffsetZ + Math.floor(Math.random() * 30);
+        createTree(treeX, surfaceY + 1, treeZ);
+    }
+
+    console.log('City built!');
+}
+
 // Initialize world
 function initWorld() {
     const surfaceY = 10;
@@ -640,15 +725,52 @@ function initWorld() {
         }
     }
 
-    // Add some trees
-    for (let i = 0; i < 20; i++) {
+    // Build a standard city in the center
+    buildCity(WORLD_WIDTH / 2, WORLD_DEPTH / 2, surfaceY);
+
+    // Add some trees outside the city
+    for (let i = 0; i < 50; i++) {
         const x = Math.floor(Math.random() * (WORLD_WIDTH - 10)) + 5;
         const z = Math.floor(Math.random() * (WORLD_DEPTH - 10)) + 5;
-        createTree(x, surfaceY + 1, z);
+        // Avoid the city center
+        if (Math.abs(x - WORLD_WIDTH / 2) > 100 || Math.abs(z - WORLD_DEPTH / 2) > 100) {
+            createTree(x, surfaceY + 1, z);
+        }
     }
 
-    // Add NPC guide near spawn
-    gameState.npc = createNPC(WORLD_WIDTH / 2 + 3, surfaceY + 1, WORLD_DEPTH / 2 + 3);
+    // Add NPC guide near spawn (near city center)
+    gameState.npc = createNPC(WORLD_WIDTH / 2 + 20, surfaceY + 1, WORLD_DEPTH / 2 + 20);
+
+    // Spawn forest animals (foxes and bears)
+    const animalTypes = ['fox', 'fox', 'fox', 'bear', 'bear']; // More foxes than bears
+    for (let i = 0; i < 15; i++) {
+        const animalType = animalTypes[Math.floor(Math.random() * animalTypes.length)];
+        const x = Math.floor(Math.random() * (WORLD_WIDTH - 100)) + 50;
+        const z = Math.floor(Math.random() * (WORLD_DEPTH - 100)) + 50;
+
+        // Avoid spawning too close to city center
+        if (Math.abs(x - WORLD_WIDTH / 2) > 150 || Math.abs(z - WORLD_DEPTH / 2) > 150) {
+            const animalId = gameState.animals.length;
+            const animalMesh = createAnimal(x, surfaceY + 1, z, animalId, animalType);
+
+            gameState.animals.push({
+                id: animalId,
+                type: animalType,
+                mesh: animalMesh,
+                x: x,
+                y: surfaceY + 1,
+                z: z,
+                spawnX: x,
+                spawnZ: z,
+                targetX: x,
+                targetZ: z,
+                isMoving: false,
+                walkAnimation: 0,
+                lastWanderTime: Date.now(),
+                lastAttackTime: 0
+            });
+        }
+    }
 }
 
 // Add block to world
@@ -1810,6 +1932,251 @@ function buyItem(itemType, cost) {
     }
 }
 
+// Create Animal character (fox or bear)
+function createAnimal(x, y, z, animalId, type = 'fox') {
+    const animalGroup = new THREE.Group();
+
+    // Create animal materials
+    if (!blockMaterials.foxFur) {
+        blockMaterials.foxFur = new THREE.MeshLambertMaterial({ color: 0xFF6B35, name: 'foxFur' });
+        blockMaterials.foxWhite = new THREE.MeshLambertMaterial({ color: 0xFFEBCD, name: 'foxWhite' });
+        blockMaterials.bearFur = new THREE.MeshLambertMaterial({ color: 0x654321, name: 'bearFur' });
+        blockMaterials.animalEyes = new THREE.MeshLambertMaterial({ color: 0x000000, name: 'animalEyes' });
+        blockMaterials.nose = new THREE.MeshLambertMaterial({ color: 0x000000, name: 'nose' });
+    }
+
+    if (type === 'fox') {
+        // Fox - smaller and orange
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.6), blockMaterials.foxFur);
+        body.position.set(0, 0.3, 0);
+        body.castShadow = true;
+        animalGroup.add(body);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), blockMaterials.foxFur);
+        head.position.set(0, 0.3, 0.5);
+        head.castShadow = true;
+        animalGroup.add(head);
+
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.2), blockMaterials.foxWhite);
+        snout.position.set(0, 0.2, 0.75);
+        animalGroup.add(snout);
+
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), blockMaterials.nose);
+        nose.position.set(0, 0.2, 0.85);
+        animalGroup.add(nose);
+
+        // Ears
+        const earLeft = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.25, 0.15), blockMaterials.foxFur);
+        earLeft.position.set(-0.2, 0.6, 0.5);
+        earLeft.castShadow = true;
+        animalGroup.add(earLeft);
+
+        const earRight = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.25, 0.15), blockMaterials.foxFur);
+        earRight.position.set(0.2, 0.6, 0.5);
+        earRight.castShadow = true;
+        animalGroup.add(earRight);
+
+        // Eyes
+        const eyeLeft = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.05), blockMaterials.animalEyes);
+        eyeLeft.position.set(-0.15, 0.4, 0.76);
+        animalGroup.add(eyeLeft);
+
+        const eyeRight = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.05), blockMaterials.animalEyes);
+        eyeRight.position.set(0.15, 0.4, 0.76);
+        animalGroup.add(eyeRight);
+
+        // Legs
+        [[-0.25, 0, 0.2], [0.25, 0, 0.2], [-0.25, 0, -0.2], [0.25, 0, -0.2]].forEach(([lx, ly, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 0.2), blockMaterials.foxFur);
+            leg.position.set(lx, ly, lz);
+            leg.castShadow = true;
+            animalGroup.add(leg);
+        });
+
+        // Tail
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.6), blockMaterials.foxFur);
+        tail.position.set(0, 0.4, -0.6);
+        tail.castShadow = true;
+        animalGroup.add(tail);
+
+        const tailTip = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.2), blockMaterials.foxWhite);
+        tailTip.position.set(0, 0.4, -0.9);
+        tailTip.castShadow = true;
+        animalGroup.add(tailTip);
+
+    } else if (type === 'bear') {
+        // Bear - bigger and brown
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.0), blockMaterials.bearFur);
+        body.position.set(0, 0.5, 0);
+        body.castShadow = true;
+        animalGroup.add(body);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 0.7), blockMaterials.bearFur);
+        head.position.set(0, 0.5, 0.7);
+        head.castShadow = true;
+        animalGroup.add(head);
+
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.3), blockMaterials.bearFur);
+        snout.position.set(0, 0.4, 1.05);
+        animalGroup.add(snout);
+
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.1), blockMaterials.nose);
+        nose.position.set(0, 0.4, 1.2);
+        animalGroup.add(nose);
+
+        // Ears
+        const earLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), blockMaterials.bearFur);
+        earLeft.position.set(-0.35, 0.8, 0.7);
+        earLeft.castShadow = true;
+        animalGroup.add(earLeft);
+
+        const earRight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), blockMaterials.bearFur);
+        earRight.position.set(0.35, 0.8, 0.7);
+        earRight.castShadow = true;
+        animalGroup.add(earRight);
+
+        // Eyes
+        const eyeLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.05), blockMaterials.animalEyes);
+        eyeLeft.position.set(-0.2, 0.6, 1.06);
+        animalGroup.add(eyeLeft);
+
+        const eyeRight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.05), blockMaterials.animalEyes);
+        eyeRight.position.set(0.2, 0.6, 1.06);
+        animalGroup.add(eyeRight);
+
+        // Legs
+        [[-0.4, 0, 0.3], [0.4, 0, 0.3], [-0.4, 0, -0.3], [0.4, 0, -0.3]].forEach(([lx, ly, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.3), blockMaterials.bearFur);
+            leg.position.set(lx, ly, lz);
+            leg.castShadow = true;
+            animalGroup.add(leg);
+        });
+    }
+
+    animalGroup.position.set(x + 0.5, y, z + 0.5);
+    animalGroup.userData = { isAnimal: true, animalId, type };
+    scene.add(animalGroup);
+
+    return animalGroup;
+}
+
+// Update animal AI
+function updateAnimals(deltaTime) {
+    const currentTime = Date.now();
+
+    for (const animal of gameState.animals) {
+        // Calculate distance to player
+        const dx = camera.position.x - animal.x;
+        const dz = camera.position.z - animal.z;
+        const distanceToPlayer = Math.sqrt(dx * dx + dz * dz);
+
+        // Check if animal should attack player
+        if (distanceToPlayer < ANIMAL_ATTACK_RANGE) {
+            // Animal is in range to attack
+            if (currentTime - animal.lastAttackTime >= ANIMAL_ATTACK_COOLDOWN &&
+                currentTime - gameState.lastDamageTime >= DAMAGE_COOLDOWN) {
+                // Attack player
+                gameState.health -= 1;
+                gameState.lastDamageTime = currentTime;
+                animal.lastAttackTime = currentTime;
+                updateHealthUI();
+
+                // Flash red effect
+                const originalFog = scene.fog.color.getHex();
+                scene.fog.color.setHex(0xFF0000);
+                setTimeout(() => {
+                    scene.fog.color.setHex(originalFog);
+                }, 100);
+
+                if (gameState.health <= 0) {
+                    alert('💀 Je bent verslagen door een wild dier! Game Over!');
+                    location.reload();
+                }
+            }
+        } else if (distanceToPlayer < ANIMAL_PLAYER_DETECT_RANGE) {
+            // Chase player
+            const moveX = (dx / distanceToPlayer) * ANIMAL_MOVE_SPEED;
+            const moveZ = (dz / distanceToPlayer) * ANIMAL_MOVE_SPEED;
+
+            animal.x += moveX;
+            animal.z += moveZ;
+
+            // Update mesh position
+            animal.mesh.position.x = animal.x + 0.5;
+            animal.mesh.position.z = animal.z + 0.5;
+
+            // Rotate to face player
+            const angle = Math.atan2(dx, dz);
+            animal.mesh.rotation.y = angle;
+
+            // Walking animation
+            animal.walkAnimation += 0.15;
+            const bobAmount = Math.sin(animal.walkAnimation) * 0.05;
+            animal.mesh.position.y = animal.y + bobAmount;
+
+        } else {
+            // Wander around spawn point
+            if (!animal.isMoving || currentTime - animal.lastWanderTime >= 3000) {
+                // Pick new wander target
+                const wanderAngle = Math.random() * Math.PI * 2;
+                const wanderDist = Math.random() * ANIMAL_WANDER_RANGE;
+                animal.targetX = animal.spawnX + Math.cos(wanderAngle) * wanderDist;
+                animal.targetZ = animal.spawnZ + Math.sin(wanderAngle) * wanderDist;
+                animal.isMoving = true;
+                animal.lastWanderTime = currentTime;
+            }
+
+            // Move towards wander target
+            const tdx = animal.targetX - animal.x;
+            const tdz = animal.targetZ - animal.z;
+            const targetDist = Math.sqrt(tdx * tdx + tdz * tdz);
+
+            if (targetDist > 0.5) {
+                const moveX = (tdx / targetDist) * ANIMAL_MOVE_SPEED;
+                const moveZ = (tdz / targetDist) * ANIMAL_MOVE_SPEED;
+
+                animal.x += moveX;
+                animal.z += moveZ;
+
+                animal.mesh.position.x = animal.x + 0.5;
+                animal.mesh.position.z = animal.z + 0.5;
+
+                // Rotate to face direction
+                const angle = Math.atan2(tdx, tdz);
+                animal.mesh.rotation.y = angle;
+
+                // Walking animation
+                animal.walkAnimation += 0.1;
+                const bobAmount = Math.sin(animal.walkAnimation) * 0.05;
+                animal.mesh.position.y = animal.y + bobAmount;
+            } else {
+                animal.isMoving = false;
+                animal.mesh.position.y = animal.y;
+            }
+        }
+    }
+}
+
+// Update health UI
+function updateHealthUI() {
+    const healthElement = document.getElementById('health-display');
+    if (healthElement) {
+        const heartsTotal = gameState.maxHealth;
+        const heartsFull = gameState.health;
+        let heartsHTML = '';
+
+        for (let i = 0; i < heartsTotal; i++) {
+            if (i < heartsFull) {
+                heartsHTML += '❤️';
+            } else {
+                heartsHTML += '🖤';
+            }
+        }
+
+        healthElement.innerHTML = heartsHTML + ` <span>${gameState.health}/${gameState.maxHealth}</span>`;
+    }
+}
+
 // Animation loop
 let lastTime = performance.now();
 
@@ -1822,6 +2189,7 @@ function animate() {
 
     updateCamera(delta);
     updateWorkers(delta);
+    updateAnimals(delta);
     renderer.render(scene, camera);
 }
 
@@ -1829,5 +2197,7 @@ function animate() {
 console.log('Initializing 3D world...');
 initWorld();
 updateInventoryUI();
+updateHealthUI();
 animate();
 console.log('3D world ready! Click to start, use WASD + mouse to move');
+console.log('⚠️ Pas op voor wilde dieren! Ze bijten en nemen 1 leven af!');
