@@ -1,0 +1,393 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    background: #000;
+}
+
+#game-container {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+}
+
+#game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 24px;
+    pointer-events: none;
+    text-shadow: 0 0 3px black;
+    z-index: 100;
+}
+
+#ui-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+}
+
+#toolbar {
+    background: rgba(30, 30, 30, 0.95);
+    color: white;
+    padding: 20px;
+    border-radius: 0 0 10px 0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    pointer-events: all;
+    max-width: 300px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#toolbar h2 {
+    margin-bottom: 15px;
+    color: #4CAF50;
+    font-size: 24px;
+}
+
+#toolbar h3 {
+    margin-top: 15px;
+    margin-bottom: 10px;
+    color: #2196F3;
+    font-size: 16px;
+}
+
+#block-selector,
+#artifact-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.block-btn,
+.artifact-btn {
+    padding: 10px 15px;
+    border: 2px solid #444;
+    background: #2a2a2a;
+    color: white;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 14px;
+    transition: all 0.2s;
+    text-align: left;
+}
+
+.block-btn:hover,
+.artifact-btn:hover {
+    background: #3a3a3a;
+    border-color: #666;
+    transform: translateX(5px);
+}
+
+.block-btn.active,
+.artifact-btn.active {
+    background: #4CAF50;
+    border-color: #4CAF50;
+    box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+}
+
+#controls {
+    margin-top: 15px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 5px;
+    font-size: 12px;
+}
+
+#controls p {
+    margin: 5px 0;
+    color: #aaa;
+}
+
+#tool-selector {
+    margin-top: 10px;
+}
+
+.tool-btn {
+    padding: 10px 15px;
+    border: 2px solid #444;
+    background: #2a2a2a;
+    color: white;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 14px;
+    transition: all 0.2s;
+    text-align: left;
+    margin-bottom: 8px;
+    display: block;
+    width: 100%;
+}
+
+.tool-btn:hover {
+    background: #3a3a3a;
+    border-color: #666;
+    transform: translateX(5px);
+}
+
+.tool-btn.active {
+    background: #FF9800;
+    border-color: #FF9800;
+    box-shadow: 0 0 10px rgba(255, 152, 0, 0.5);
+}
+
+#inventory {
+    margin-top: 15px;
+    padding: 10px;
+    background: rgba(255, 152, 0, 0.2);
+    border-radius: 5px;
+}
+
+#coin-count {
+    font-size: 16px;
+    font-weight: bold;
+    color: #FFF;
+    margin-bottom: 5px;
+}
+
+#coin-count span {
+    color: #FFD700;
+}
+
+#wood-count-inline {
+    color: #FFD700;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.sell-btn {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    background: #FF9800;
+    color: white;
+    border: 2px solid #F57C00;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+
+.sell-btn:hover:not(:disabled) {
+    background: #F57C00;
+    transform: scale(1.05);
+}
+
+.sell-btn:disabled {
+    background: #666;
+    border-color: #444;
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* Shop Panel */
+#shop-panel {
+    background: rgba(30, 30, 30, 0.95);
+    color: white;
+    padding: 20px;
+    border-radius: 0 0 0 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    pointer-events: all;
+    max-width: 320px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#shop-panel h2 {
+    margin-bottom: 15px;
+    color: #FFD700;
+    font-size: 24px;
+}
+
+#shop-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.shop-item {
+    background: #2a2a2a;
+    border: 2px solid #444;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s;
+}
+
+.shop-item:hover {
+    border-color: #FFD700;
+    transform: scale(1.02);
+}
+
+.shop-item.affordable {
+    border-color: #4CAF50;
+}
+
+.shop-item.unaffordable {
+    opacity: 0.6;
+}
+
+.item-icon {
+    font-size: 32px;
+    min-width: 40px;
+    text-align: center;
+}
+
+.item-info {
+    flex: 1;
+}
+
+.item-name {
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.item-cost {
+    font-size: 12px;
+    color: #FFD700;
+}
+
+.buy-btn {
+    padding: 8px 16px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+
+.buy-btn:hover:not(:disabled) {
+    background: #45a049;
+    transform: scale(1.05);
+}
+
+.buy-btn:disabled {
+    background: #666;
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* Scrollbar styling */
+#toolbar::-webkit-scrollbar,
+#shop-panel::-webkit-scrollbar {
+    width: 8px;
+}
+
+#toolbar::-webkit-scrollbar-track,
+#shop-panel::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+}
+
+#toolbar::-webkit-scrollbar-thumb {
+    background: #4CAF50;
+    border-radius: 10px;
+}
+
+#shop-panel::-webkit-scrollbar-thumb {
+    background: #FFD700;
+    border-radius: 10px;
+}
+
+#toolbar::-webkit-scrollbar-thumb:hover {
+    background: #45a049;
+}
+
+#shop-panel::-webkit-scrollbar-thumb:hover {
+    background: #FFA500;
+}
+
+/* NPC Dialog */
+#npc-dialog {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(20, 20, 20, 0.95);
+    color: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8);
+    border: 3px solid #FFD700;
+    pointer-events: all;
+    z-index: 1000;
+    min-width: 400px;
+    max-width: 600px;
+    animation: dialogFadeIn 0.3s ease-out;
+}
+
+@keyframes dialogFadeIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -45%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+
+#npc-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+#npc-name {
+    font-size: 24px;
+    font-weight: bold;
+    color: #FFD700;
+    text-align: center;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #FFD700;
+}
+
+#npc-text {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #E0E0E0;
+    text-align: left;
+}
+
+#npc-close {
+    padding: 12px 24px;
+    background: #FFD700;
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: all 0.2s;
+    align-self: center;
+}
+
+#npc-close:hover {
+    background: #FFA500;
+    transform: scale(1.05);
+}

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Block World</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="ui-overlay">
+            <div id="toolbar">
+                <h2>3D Block World</h2>
+                <div id="block-selector">
+                    <button class="block-btn active" data-type="grass">🌱 Gras</button>
+                    <button class="block-btn" data-type="dirt">🟤 Aarde</button>
+                    <button class="block-btn" data-type="stone">⬜ Steen</button>
+                    <button class="block-btn" data-type="wood">🟫 Hout <span id="wood-count-inline">(0)</span></button>
+                    <button class="block-btn" data-type="glass">🔲 Glas</button>
+                </div>
+                <div id="tool-selector">
+                    <h3>Gereedschap</h3>
+                    <button class="tool-btn active" data-tool="hand">✋ Hand</button>
+                    <button class="tool-btn" data-tool="axe">🪓 Bijl</button>
+                </div>
+                <div id="inventory">
+                    <h3>Voorraad</h3>
+                    <div id="coin-count">💰 Muntjes: <span>0</span></div>
+                    <button id="sell-wood-btn" class="sell-btn">Verkoop Hout (1 = 5💰)</button>
+                    <button id="debug-coins-btn" class="sell-btn" style="background: #9C27B0; border-color: #7B1FA2;">🐛 Debug: +1000 💰</button>
+                </div>
+                <div id="controls">
+                    <h3>Controls</h3>
+                    <p>🖱️ Klik: Plaats blok</p>
+                    <p>🖱️ Rechts: Verwijder blok</p>
+                    <p>⌨️ WASD: Beweeg</p>
+                    <p>⌨️ Space: Omhoog</p>
+                    <p>⌨️ Shift: Omlaag</p>
+                    <p>🖱️ Sleep: Kijk rond</p>
+                </div>
+            </div>
+            <div id="shop-panel">
+                <h2>🏪 Winkel</h2>
+                <div id="shop-items">
+                    <div class="shop-item" data-item="worker-perm" data-cost="500" data-special="worker-perm">
+                        <div class="item-icon">👷</div>
+                        <div class="item-info">
+                            <div class="item-name">Werknemer (Vast)</div>
+                            <div class="item-cost">💰 500 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="worker-temp" data-cost="0" data-special="worker-temp">
+                        <div class="item-icon">👷</div>
+                        <div class="item-info">
+                            <div class="item-name">Werknemer (Tijdelijk)</div>
+                            <div class="item-cost">💰 2 Muntjes/min</div>
+                        </div>
+                        <button class="buy-btn">Huur</button>
+                    </div>
+                    <div class="shop-item" data-item="tree" data-cost="10">
+                        <div class="item-icon">🌲</div>
+                        <div class="item-info">
+                            <div class="item-name">Boom</div>
+                            <div class="item-cost">💰 10 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house9" data-cost="40">
+                        <div class="item-icon">🏖️</div>
+                        <div class="item-info">
+                            <div class="item-name">Strandhut</div>
+                            <div class="item-cost">💰 40 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house2" data-cost="50">
+                        <div class="item-icon">🛖</div>
+                        <div class="item-info">
+                            <div class="item-name">Klein Huisje</div>
+                            <div class="item-cost">💰 50 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house7" data-cost="60">
+                        <div class="item-icon">🪵</div>
+                        <div class="item-info">
+                            <div class="item-name">Blokhut</div>
+                            <div class="item-cost">💰 60 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house1" data-cost="75">
+                        <div class="item-icon">🏠</div>
+                        <div class="item-info">
+                            <div class="item-name">Standaard Huis</div>
+                            <div class="item-cost">💰 75 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house5" data-cost="80">
+                        <div class="item-icon">🏢</div>
+                        <div class="item-info">
+                            <div class="item-name">Modern Huis</div>
+                            <div class="item-cost">💰 80 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house4" data-cost="100">
+                        <div class="item-icon">🗼</div>
+                        <div class="item-info">
+                            <div class="item-name">Toren Huis</div>
+                            <div class="item-cost">💰 100 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house6" data-cost="120">
+                        <div class="item-icon">⚙️</div>
+                        <div class="item-info">
+                            <div class="item-name">Windmolen</div>
+                            <div class="item-cost">💰 120 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house3" data-cost="150">
+                        <div class="item-icon">🏛️</div>
+                        <div class="item-info">
+                            <div class="item-name">Villa</div>
+                            <div class="item-cost">💰 150 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house8" data-cost="200">
+                        <div class="item-icon">🏰</div>
+                        <div class="item-info">
+                            <div class="item-name">Kasteel Toren</div>
+                            <div class="item-cost">💰 200 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="house10" data-cost="1000">
+                        <div class="item-icon">🏙️</div>
+                        <div class="item-info">
+                            <div class="item-name">Empire State Building</div>
+                            <div class="item-cost">💰 1000 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="chest" data-cost="25">
+                        <div class="item-icon">📦</div>
+                        <div class="item-info">
+                            <div class="item-name">Kist</div>
+                            <div class="item-cost">💰 25 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                    <div class="shop-item" data-item="torch" data-cost="5">
+                        <div class="item-icon">🔥</div>
+                        <div class="item-info">
+                            <div class="item-name">Fakkel</div>
+                            <div class="item-cost">💰 5 Muntjes</div>
+                        </div>
+                        <button class="buy-btn">Koop</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="crosshair">+</div>
+        <div id="npc-dialog" style="display: none;">
+            <div id="npc-dialog-content">
+                <div id="npc-name">👦 Jasper de Guide</div>
+                <div id="npc-text"></div>
+                <button id="npc-close">Sluiten</button>
+            </div>
+        </div>
+        <canvas id="game-canvas"></canvas>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="game3d.js"></script>
+</body>
+</html>
