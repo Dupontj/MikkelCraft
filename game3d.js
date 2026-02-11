@@ -1,9 +1,9 @@
 // Game constants
 const BLOCK_SIZE = 1;
-const WORLD_WIDTH = 8000;
-const WORLD_DEPTH = 8000;
-const WORLD_HEIGHT = 100;
-const RENDER_DISTANCE = 200;
+const WORLD_WIDTH = 80;
+const WORLD_DEPTH = 80;
+const WORLD_HEIGHT = 30;
+const RENDER_DISTANCE = 60;
 
 // Game state
 const gameState = {
@@ -725,31 +725,29 @@ function initWorld() {
         }
     }
 
-    // Build a standard city in the center
-    buildCity(WORLD_WIDTH / 2, WORLD_DEPTH / 2, surfaceY);
-
-    // Add some trees outside the city
-    for (let i = 0; i < 50; i++) {
+    // Add some trees
+    for (let i = 0; i < 20; i++) {
         const x = Math.floor(Math.random() * (WORLD_WIDTH - 10)) + 5;
         const z = Math.floor(Math.random() * (WORLD_DEPTH - 10)) + 5;
-        // Avoid the city center
-        if (Math.abs(x - WORLD_WIDTH / 2) > 100 || Math.abs(z - WORLD_DEPTH / 2) > 100) {
-            createTree(x, surfaceY + 1, z);
-        }
+        createTree(x, surfaceY + 1, z);
     }
 
-    // Add NPC guide near spawn (near city center)
-    gameState.npc = createNPC(WORLD_WIDTH / 2 + 20, surfaceY + 1, WORLD_DEPTH / 2 + 20);
+    // Add NPC guide near spawn
+    gameState.npc = createNPC(WORLD_WIDTH / 2 + 3, surfaceY + 1, WORLD_DEPTH / 2 + 3);
 
     // Spawn forest animals (foxes and bears)
     const animalTypes = ['fox', 'fox', 'fox', 'bear', 'bear']; // More foxes than bears
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 10; i++) {
         const animalType = animalTypes[Math.floor(Math.random() * animalTypes.length)];
-        const x = Math.floor(Math.random() * (WORLD_WIDTH - 100)) + 50;
-        const z = Math.floor(Math.random() * (WORLD_DEPTH - 100)) + 50;
+        const x = Math.floor(Math.random() * (WORLD_WIDTH - 20)) + 10;
+        const z = Math.floor(Math.random() * (WORLD_DEPTH - 20)) + 10;
 
-        // Avoid spawning too close to city center
-        if (Math.abs(x - WORLD_WIDTH / 2) > 150 || Math.abs(z - WORLD_DEPTH / 2) > 150) {
+        // Avoid spawning too close to spawn point
+        const dx = x - WORLD_WIDTH / 2;
+        const dz = z - WORLD_DEPTH / 2;
+        const distanceFromCenter = Math.sqrt(dx * dx + dz * dz);
+
+        if (distanceFromCenter > 15) {
             const animalId = gameState.animals.length;
             const animalMesh = createAnimal(x, surfaceY + 1, z, animalId, animalType);
 
